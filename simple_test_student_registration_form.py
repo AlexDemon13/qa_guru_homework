@@ -1,4 +1,3 @@
-import time
 import os
 import unittest
 from selenium import webdriver
@@ -138,19 +137,69 @@ class TestAutomationForm(unittest.TestCase):
         )
 
     def test_short_mobile(self):
-            self.page.open()
-            self.page.close_banner()
-            self.page.fill_first_name("Иван")
-            self.page.fill_last_name("Петров")
-            self.page.select_male()
-            self.page.fill_mobile("12345")
-            self.page.submit()
+        self.page.open()
+        self.page.close_banner()
+        self.page.fill_first_name("Иван")
+        self.page.fill_last_name("Петров")
+        self.page.select_male()
+        self.page.fill_mobile("12345")
+        self.page.submit()
 
-            error_message = self.page.get_error_message()
-            self.assertEqual(
-                error_message,
-                "Please fill required fields and enter a valid 10-digit mobile number."
-            )
+        error_message = self.page.get_error_message()
+        self.assertEqual(
+            error_message,
+            "Please fill required fields and enter a valid 10-digit mobile number."
+        )
+
+    def test_empty_gender(self):
+        self.page.open()
+        self.page.close_banner()
+        self.page.fill_first_name("Иван")
+        self.page.fill_last_name("Петров")
+        self.page.fill_mobile("1234567890")
+        self.page.submit()
+
+        error_message = self.page.get_error_message()
+        self.assertEqual(
+            error_message,
+            "Please fill required fields and enter a valid 10-digit mobile number."
+        )
+
+    def test_mobile_with_9_digits(self):
+        self.page.open()
+        self.page.close_banner()
+        self.page.fill_first_name("Иван")
+        self.page.fill_last_name("Петров")
+        self.page.select_male()
+        self.page.fill_mobile("123456789")
+        self.page.submit()
+
+        error_message = self.page.get_error_message()
+        self.assertEqual(
+            error_message,
+            "Please fill required fields and enter a valid 10-digit mobile number."
+        )
+
+    def test_mobile_with_11_digits(self):
+        self.page.open()
+        self.page.close_banner()
+        self.page.fill_mobile("12345678901")
+
+        actual_mobile = self.page.get_mobile()
+
+        self.assertEqual(actual_mobile, "1234567890")
+
+    def test_required_fields_only(self):
+        self.page.open()
+        self.page.close_banner()
+        self.page.fill_first_name("Иван")
+        self.page.fill_last_name("Петров")
+        self.page.select_male()
+        self.page.fill_mobile("1234567890")
+        self.page.submit()
+
+        modal_title = self.page.get_result_title()
+        self.assertEqual(modal_title, "Thanks for submitting the form")
 
     def tearDown(self):
         # Удаляем созданный временный файл, если он существует

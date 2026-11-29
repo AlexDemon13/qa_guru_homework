@@ -26,7 +26,6 @@ def driver():
 
     driver = webdriver.Chrome()
     driver.maximize_window()
-    driver.implicitly_wait(5)
 
     yield driver
 
@@ -50,7 +49,16 @@ def driver():
         ("qaguru@", "qaguru", "negative", "Wrong login or password"),
         ("@qa.guru", "qaguru", "negative", "Wrong login or password"),
         ("qaguru' OR '1'='1", "' OR '1'='1", "negative", "Wrong login or password"),
-        ("USER1", "password1", "negative", "Wrong login or password"), ]
+        ("USER1", "password1", "negative", "Wrong login or password"),
+        # --- Граничные значения логина ---
+        ("ab", "password1", "negative", "Login must be at least 3 characters"),
+        ("abc", "password1", "negative", "Wrong login or password"),
+        ("abcd", "password1", "negative", "Wrong login or password"),
+
+        # --- Граничные значения пароля ---
+        ("user1", "12345", "negative", "Password must be at least 6 characters"),
+        ("user1", "123456", "negative", "Wrong login or password"),
+        ("user1", "1234567", "negative", "Wrong login or password"),]
 )
 def test_login_form(driver, email, password, scenario_type, expected_text):
     """Тест кейс, принимающий наборы данных (DDT)."""
@@ -59,10 +67,18 @@ def test_login_form(driver, email, password, scenario_type, expected_text):
     driver.get("https://qa-guru.github.io/one-page-form/login.html")
     
     # 2. Поиск элементов формы
-    email_field = driver.find_element(*LOGIN_INPUT)    
-    password_field = driver.find_element(*PASSWORD_INPUT)    
-    submit_button = driver.find_element(*SUBMIT_BUTTON)
-    
+    wait = WebDriverWait(driver, 5)
+
+    email_field = wait.until(
+        EC.element_to_be_clickable(LOGIN_INPUT)
+    )
+    password_field = wait.until(
+        EC.element_to_be_clickable(PASSWORD_INPUT)
+    )
+    submit_button = wait.until(
+        EC.element_to_be_clickable(SUBMIT_BUTTON)
+    )
+
     # 3. Очистка полей и ввод тестовых данных
     email_field.clear()
     email_field.send_keys(email)
@@ -80,7 +96,7 @@ def test_login_form(driver, email, password, scenario_type, expected_text):
         message_locator = STATUS_MESSAGE
 
     # 6. Ждём видимости сообщения и читаем текст
-    message = WebDriverWait(driver, 5).until(
+    message = wait.until(
         EC.visibility_of_element_located(message_locator)
     )
     actual_result = message.text

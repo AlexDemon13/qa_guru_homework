@@ -53,6 +53,10 @@ class RegistrationPage:
         )
         field.send_keys(mobile)
 
+    def get_mobile(self):
+        field = self.driver.find_element(By.ID, "userNumber")
+        return field.get_property("value")
+
     def open_calendar(self):
         field = self.wait.until(
             EC.element_to_be_clickable((By.ID, "dateOfBirthInput"))

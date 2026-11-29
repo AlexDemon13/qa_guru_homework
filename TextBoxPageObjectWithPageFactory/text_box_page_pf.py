@@ -27,18 +27,22 @@ class TextBoxPage(PageFactory):
 
     def fill_form(self, name=None, email=None, cur_addr=None, perm_addr=None):
         if name is not None:
-            self.full_name_input.send_keys(name)
+            self.full_name_input.clear_text()
+            self.full_name_input.set_text(name)
         if email is not None:
-            self.email_input.send_keys(email)
+            self.email_input.set_text(email)
         if cur_addr is not None:
-            self.current_address_input.send_keys(cur_addr)
+            self.current_address_input.set_text(cur_addr)
         if perm_addr is not None:
-            self.permanent_address_input.send_keys(perm_addr)
-        
+            self.permanent_address_input.set_text(perm_addr)
+
+        return self
+
     def submit(self):
         # Прокрутка до кнопки и клик через JS, если перекрыта футером
         self.driver.execute_script("arguments[0].scrollIntoView(true);", self.submit_button)
-        self.submit_button.click()
+        self.submit_button.click_button()
+        return self
 
     def get_output_data(self):
         # Возвращает текст из блока вывода, если он появился
@@ -47,10 +51,10 @@ class TextBoxPage(PageFactory):
             return None
         
         # Парсинг строк (удаляем префиксы вроде 'Name:')
-        name        = self.output_name.text.replace("Name:", "").strip()
-        email       = self.output_email.text.replace("Email:", "").strip()
-        cur_addr    = self.output_current_address.text.replace("Current Address :", "").strip()
-        perm_addr   = self.output_permnent_address.text.replace("Permananet Address :", "").strip()
+        name        = self.output_name.get_text().replace("Name:", "").strip()
+        email       = self.output_email.get_text().replace("Email:", "").strip()
+        cur_addr    = self.output_current_address.get_text().replace("Current Address :", "").strip()
+        perm_addr   = self.output_permnent_address.get_text().replace("Permananet Address :", "").strip()
         
         return {"name": name, "email": email, "cur_addr": cur_addr, "perm_addr": perm_addr}
 
