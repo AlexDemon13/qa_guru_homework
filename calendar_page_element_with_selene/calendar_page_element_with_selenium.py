@@ -57,6 +57,36 @@ class Calendar:
         self.select_year(year)
         self.select_day(day)
 
+    def get_date(self):
+        return self.driver.find_element(
+            By.ID, "dateOfBirthInput"
+        ).get_property("value")
+
+class AutomationPracticeFormPage:
+    def __init__(self, driver):
+        self.driver = driver
+        self.wait = WebDriverWait(driver, 10)
+        self.birthday_calendar = Calendar(driver)
+
+    def open(self):
+        self.driver.get(
+            "https://qa-guru.github.io/one-page-form/automation-practice-form.html"
+        )
+
+        close_button = self.wait.until(
+            EC.element_to_be_clickable(
+                (By.CSS_SELECTOR, "#fixedban button")
+            )
+        )
+        close_button.click()
+
+        self.wait.until(
+            EC.invisibility_of_element_located(
+                (By.ID, "fixedban")
+            )
+        )
+
+        return self
 
 @pytest.fixture
 def driver():
@@ -73,24 +103,14 @@ def driver():
     ("29", "February", "2000", "29 Feb 2000"),
 ])
 def test_select_birthday_date(driver, day, month, year, expected):
-    driver.get(
-        "https://qa-guru.github.io/one-page-form/automation-practice-form.html"
-    )
-    wait = WebDriverWait(driver, 5)
+    page = AutomationPracticeFormPage(driver).open()
 
-    close_button = wait.until(
-        EC.element_to_be_clickable((By.CSS_SELECTOR, "#fixedban button"))
-    )
-    close_button.click()
-    wait.until(
-        EC.invisibility_of_element_located((By.ID, "fixedban"))
+    page.birthday_calendar.select_date(
+        day=day,
+        month=month,
+        year=year
     )
 
-    calendar = Calendar(driver)
-    calendar.select_date(day=day, month=month, year=year)
+    actual_date = page.birthday_calendar.get_date()
 
-    wait.until(
-        lambda browser_driver: browser_driver.find_element(
-            By.ID, "dateOfBirthInput"
-        ).get_property("value") == expected
-    )
+    assert actual_date == expected
