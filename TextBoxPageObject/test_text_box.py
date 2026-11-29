@@ -119,22 +119,25 @@ def test_invalid_email_validation(driver, invalid_email):
     ("perm_addr", "Permanent " * 200)                 # Длинный адрес
 ])
 def test_long_input_fields(driver, field_type, long_string):
-    page = TextBoxPage(driver).open()
-    
-    # TODO: условные операторы в тесте, как можно от них избавиться и станет ли от этого понятнее решение?
     data = {field_type: long_string}
-    page.fill_form(**data)
-        
-    page.submit()
-    output = page.get_output_data()
 
-    assert output is not None, f"Форма не справилась с длинной строкой в поле {field_type}"
+    output = (
+        TextBoxPage(driver)
+        .open()
+        .fill_form(**data)
+        .submit()
+        .get_output_data()
+    )
+
+    assert output is not None, (
+        f"Форма не справилась с длинной строкой в поле {field_type}"
+    )
 
     assert output[field_type] == long_string.strip(), (
         f"Данные в поле {field_type} изменились или обрезались"
     )
 
-# --- 5. Безопасность и спец-инъекции (XSS, SQLi, Эмодзи) ---
+# --- 5. Безопасность и спец-инъекции ---
 @pytest.mark.parametrize("security_payload", [
     pytest.param(
         "<script>alert('xss')</script>",
