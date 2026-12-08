@@ -1,15 +1,16 @@
+import allure
 from selenium.webdriver.common.by import By
 
 class TextBoxPage:
     URL = "https://qa-guru.github.io/one-page-form/text-box.html" # Частный случай
-    
+
     # Локаторы элементов формы
     FULL_NAME           = (By.ID, "userName")
     EMAIL               = (By.ID, "userEmail")
     CURRENT_ADDRESS     = (By.ID, "currentAddress")
     PERMANENT_ADDRESS   = (By.ID, "permanentAddress")
     SUBMIT_BUTTON       = (By.ID, "submit")
-    
+
     # Локаторы результирующего блока (вывода данных)
     OUTPUT_BOX          = (By.ID, "output")
     OUTPUT_NAME         = (By.ID, "name")
@@ -20,13 +21,15 @@ class TextBoxPage:
     def __init__(self, driver):
         self.driver = driver
 
+    @allure.step("Open Text Box page")
     def open(self):
         self.driver.get(self.URL)
         return self # NOTE: for Fluent Interface Implementation (just an example)
 
+    @allure.step("Fill form with test data")
     def fill_form(self, name=None, email=None, cur_addr=None, perm_addr=None):
         if name is not None:
-            full_name_field = self.driver.find_element(*self.FULL_NAME)            
+            full_name_field = self.driver.find_element(*self.FULL_NAME)
             full_name_field.clear()
             full_name_field.send_keys(name)
 
@@ -42,11 +45,13 @@ class TextBoxPage:
         if perm_addr is not None:
             self.driver.find_element(*self.PERMANENT_ADDRESS).send_keys(perm_addr)
         return self # NOTE: for Fluent Interface Implementation
-    
+
     # В Python выделять low level action-ы в отдельные методы не принято
+    @allure.step("Fill full name")
     def fill_in_full_name(self, name):
         self.driver.find_element(*self.FULL_NAME).send_keys(name)
 
+    @allure.step("Submit form")
     def submit(self):
         # Прокрутка до кнопки и клик через JS, если перекрыта футером
         button = self.driver.find_element(*self.SUBMIT_BUTTON)
@@ -54,19 +59,21 @@ class TextBoxPage:
         button.click()
         return self # NOTE: for Fluent Interface Implementation
 
+    @allure.step("Get output data")
     def get_output_data(self):
         # Возвращает текст из блока вывода, если он появился
         if not self.driver.find_element(*self.OUTPUT_BOX).is_displayed():
             return None
-        
+
         # Парсинг строк (удаляем префиксы вроде 'Name:')
         name = self.driver.find_element(*self.OUTPUT_NAME).text.replace("Name:", "").strip()
         email = self.driver.find_element(*self.OUTPUT_EMAIL).text.replace("Email:", "").strip()
         cur_addr = self.driver.find_element(*self.OUTPUT_CUR_ADDR).text.replace("Current Address :", "").strip()
         perm_addr = self.driver.find_element(*self.OUTPUT_PERM_ADDR).text.replace("Permananet Address :", "").strip()
-        
+
         return {"name": name, "email": email, "cur_addr": cur_addr, "perm_addr": perm_addr}
 
+    @allure.step("Check email validation error")
     def is_email_error_present(self):
         email_field = self.driver.find_element(*self.EMAIL)
         field_class = email_field.get_attribute("class") or ""

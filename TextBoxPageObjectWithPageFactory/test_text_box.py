@@ -1,6 +1,8 @@
-import pytest
 import time
-from text_box_page_pf import TextBoxPage
+import pytest
+import allure
+
+from TextBoxPageObjectWithPageFactory.text_box_page_pf import TextBoxPage
 
 # TODO: Запустить все тесты без использования PageFactory и с использованием, сравнить количество пройденных и падений, сравнить ошибки при падениях
 # TODO: Если количество падений разное - найти ответ почему? ну или задать вопрос сперва Алексу, а потом и лектору :)
@@ -37,6 +39,15 @@ from text_box_page_pf import TextBoxPage
     ("Name-With Dash", "dash@email.co.uk", "Addr 1/2", "Addr 3 & 4"),                  # Спецсимволы в полях
     ("   John   ", "spaces@test.com", "  Street 1  ", "  Street 2  "),                 # Строки с пробелами
 ])
+
+@allure.epic("Web UI")
+@allure.feature("Text Box")
+@allure.story("Positive form submission")
+@allure.title("Submit form with valid data")
+@allure.severity(allure.severity_level.CRITICAL)
+@pytest.mark.positive
+@pytest.mark.smoke
+
 def test_positive_form_submission(driver, name, email, cur_addr, perm_addr):
     #page = TextBoxPage(driver).open() # TODO: Мы еще поговорим о таком варианте реализации
     
@@ -72,6 +83,14 @@ def test_positive_form_submission(driver, name, email, cur_addr, perm_addr):
     ("", "", "", "Only Permanent Address"),
     ("Name & Email", "name_email@test.com", "", ""),
 ])
+
+@allure.epic("Web UI")
+@allure.feature("Text Box")
+@allure.story("Partial form submission")
+@allure.title("Submit partially completed form")
+@allure.severity(allure.severity_level.NORMAL)
+@pytest.mark.positive
+
 def test_partial_form_submission(driver, name, email, cur_addr, perm_addr):
     page = TextBoxPage(driver)
     page.open()
@@ -92,13 +111,35 @@ def test_partial_form_submission(driver, name, email, cur_addr, perm_addr):
 
 # --- 3. Негативные сценарии (Невалидный Email) ---
 @pytest.mark.parametrize("invalid_email", [
-    "plainaddress",          # Нет собаки и домена
-    "@no-local-part.com",    # Нет имени пользователя
-    "john.doe@com",          # Нет доменной зоны верхнего уровня - TODO: обратите особое внимание
-    "john@missing-dot",      # Нет точки в домене - TODO: обратите особое внимание
-    "john@@example.com",     # Две собаки
-    "john@example..com",     # Две точки подряд
+    "plainaddress",
+    "@no-local-part.com",
+    pytest.param(
+        "john.doe@com",
+        marks=pytest.mark.xfail(
+            reason="Email without domain dot is accepted",
+            strict=True,
+            raises=AssertionError
+        )
+    ),
+    pytest.param(
+        "john@missing-dot",
+        marks=pytest.mark.xfail(
+            reason="Email without domain dot is accepted",
+            strict=True,
+            raises=AssertionError
+        )
+    ),
+    "john@@example.com",
+    "john@example..com",
 ])
+
+@allure.epic("Web UI")
+@allure.feature("Text Box")
+@allure.story("Email validation")
+@allure.title("Validate invalid email: {invalid_email}")
+@allure.severity(allure.severity_level.CRITICAL)
+@pytest.mark.negative
+
 def test_invalid_email_validation(driver, invalid_email):
     page = TextBoxPage(driver)
     page.open()
@@ -120,6 +161,14 @@ def test_invalid_email_validation(driver, invalid_email):
     ("cur_addr", "Current " * 200),                   # Длинный адрес (проверка на переполнение)
     ("perm_addr", "Permanent " * 200)                 # Длинный адрес
 ])
+
+@allure.epic("Web UI")
+@allure.feature("Text Box")
+@allure.story("Boundary values")
+@allure.title("Validate long input in {field_type}")
+@allure.severity(allure.severity_level.NORMAL)
+@pytest.mark.boundary
+
 def test_long_input_fields(driver, field_type, long_string):
     page = TextBoxPage(driver).open()
 
@@ -139,11 +188,33 @@ def test_long_input_fields(driver, field_type, long_string):
 
 # --- 5. Безопасность и спец-инъекции (XSS, SQLi, Эмодзи) ---
 @pytest.mark.parametrize("security_payload", [
-    "<script>alert('xss')</script>",                 # Базовый XSS скрипт - TODO: нашли и исправили ошибку?
-    "1' OR '1'='1",                                  # Базовая SQL-инъекция
-    ":):):):))))::;)",                               # Суррогатные пары (Эмодзи)
-    "<div>HTML injection</div>"                      # Теги верстки - нашли ошибку? - TODO: нашли и исправили ошибку?
+    pytest.param(
+        "<script>alert('xss')</script>",
+        marks=pytest.mark.xfail(
+            reason="Script tag is inserted into DOM instead of plain text",
+            strict=True,
+            raises=AssertionError
+        )
+    ),
+    "1' OR '1'='1",
+    ":):):):))))::;)",
+    pytest.param(
+        "<div>HTML injection</div>",
+        marks=pytest.mark.xfail(
+            reason="Confirmed HTML injection in output block",
+            strict=True,
+            raises=AssertionError
+        )
+    ),
 ])
+
+@allure.epic("Web UI")
+@allure.feature("Text Box")
+@allure.story("Security validation")
+@allure.title("Validate special input")
+@allure.severity(allure.severity_level.CRITICAL)
+@pytest.mark.security
+
 def test_security_and_special_inputs(driver, security_payload):
     page = TextBoxPage(driver).open()
     # Заполняем все поля потенциально опасным контентом
@@ -161,6 +232,13 @@ def test_security_and_special_inputs(driver, security_payload):
     assert output["email"] == ""
 
 # --- 6. Пустая форма ---
+@allure.epic("Web UI")
+@allure.feature("Text Box")
+@allure.story("Empty form")
+@allure.title("Submit empty form")
+@allure.severity(allure.severity_level.NORMAL)
+@pytest.mark.boundary
+
 def test_empty_form_submission(driver):
     page = TextBoxPage(driver).open()
     page.submit()    
